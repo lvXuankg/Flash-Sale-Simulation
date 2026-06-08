@@ -1,0 +1,20 @@
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: flash-sale-api-monitor
+  labels:
+    release: prometheus
+    app: flash-sale-api
+spec:
+  jobLabel: flash-sale-api
+  selector:
+    matchLabels:
+      app: flash-sale-api
+  namespaceSelector:
+    matchNames:
+      - default
+  endpoints:
+    - port: http
+      path: /metrics
+      interval: 5s
+      scrapeTimeout: 3s

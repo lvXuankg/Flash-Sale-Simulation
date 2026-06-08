@@ -1,0 +1,269 @@
+{
+  "annotations": {
+    "list": [
+      {
+        "builtIn": 1,
+        "datasource": { "type": "grafana", "uid": "-- Grafana --" },
+        "enable": true,
+        "hide": true,
+        "iconColor": "rgba(0, 211, 255, 1)",
+        "name": "Annotations & Alerts",
+        "type": "dashboard"
+      }
+    ]
+  },
+  "editable": true,
+  "fiscalYearStartMonth": 0,
+  "graphTooltip": 1,
+  "id": null,
+  "links": [],
+  "panels": [
+    {
+      "title": "Request Rate",
+      "type": "timeseries",
+      "gridPos": { "h": 7, "w": 12, "x": 0, "y": 0 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [
+        {
+          "expr": "sum(rate(http_requests_total[15s])) by (job)",
+          "legendFormat": "Request Rate (req/s) — {{job}}",
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "reqps",
+          "custom": { "lineWidth": 2, "fillOpacity": 10, "showPoints": "never" }
+        }
+      },
+      "options": {
+        "legend": { "displayMode": "table", "placement": "bottom" },
+        "tooltip": { "mode": "multi", "sort": "desc" }
+      }
+    },
+    {
+      "title": "Active Pod Count",
+      "type": "timeseries",
+      "gridPos": { "h": 7, "w": 12, "x": 12, "y": 0 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [
+        {
+          "expr": "kube_deployment_status_replicas{deployment=\"flash-sale-api\"}",
+          "legendFormat": "Ready Pods",
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "custom": { "lineWidth": 2, "fillOpacity": 10, "showPoints": "never" },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              { "color": "blue", "value": null },
+              { "color": "orange", "value": 3 },
+              { "color": "red", "value": 5 }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": { "displayMode": "table", "placement": "bottom" },
+        "tooltip": { "mode": "multi" }
+      }
+    },
+    {
+      "title": "HTTP Latency Percentiles",
+      "type": "timeseries",
+      "gridPos": { "h": 7, "w": 12, "x": 0, "y": 7 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [
+        { "expr": "histogram_quantile(0.50, sum(rate(http_request_duration_seconds_bucket[15s])) by (le)) * 1000", "legendFormat": "p50", "refId": "A" },
+        { "expr": "histogram_quantile(0.95, sum(rate(http_request_duration_seconds_bucket[15s])) by (le)) * 1000", "legendFormat": "p95", "refId": "B" },
+        { "expr": "histogram_quantile(0.99, sum(rate(http_request_duration_seconds_bucket[15s])) by (le)) * 1000", "legendFormat": "p99", "refId": "C" }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "ms",
+          "custom": { "lineWidth": 2, "fillOpacity": 5, "showPoints": "never" }
+        },
+        "overrides": [
+          { "matcher": { "id": "byNames", "options": ["p50"] }, "properties": [{ "id": "color", "value": { "fixedColor": "green", "mode": "fixed" }}] },
+          { "matcher": { "id": "byNames", "options": ["p95"] }, "properties": [{ "id": "color", "value": { "fixedColor": "yellow", "mode": "fixed" }}] },
+          { "matcher": { "id": "byNames", "options": ["p99"] }, "properties": [{ "id": "color", "value": { "fixedColor": "red", "mode": "fixed" }}] }
+        ]
+      },
+      "options": { "legend": { "displayMode": "table", "placement": "bottom" }, "tooltip": { "mode": "multi" }}
+    },
+    {
+      "title": "HTTP Request Rate by Route",
+      "type": "timeseries",
+      "gridPos": { "h": 7, "w": 12, "x": 12, "y": 7 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [
+        { "expr": "sum(rate(http_requests_total[15s])) by (route, status_code)", "legendFormat": "{{route}} [{{status_code}}]", "refId": "A" }
+      ],
+      "fieldConfig": {
+        "defaults": { "unit": "reqps", "custom": { "lineWidth": 1, "fillOpacity": 15, "showPoints": "never" }}
+      },
+      "options": { "legend": { "displayMode": "table", "placement": "right" }, "tooltip": { "mode": "multi" }}
+    },
+    {
+      "title": "Order Creation Rate",
+      "type": "timeseries",
+      "gridPos": { "h": 7, "w": 8, "x": 0, "y": 14 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [
+        { "expr": "sum(rate(orders_created_total[15s])) by (status)", "legendFormat": "Created ({{status}})", "refId": "A" },
+        { "expr": "sum(rate(orders_failed_total[15s]))", "legendFormat": "Failed", "refId": "B" }
+      ],
+      "fieldConfig": {
+        "defaults": { "unit": "reqps", "custom": { "lineWidth": 2, "fillOpacity": 10, "showPoints": "never" }},
+        "overrides": [
+          { "matcher": { "id": "byRegexp", "options": [".*Failed.*"] }, "properties": [{ "id": "color", "value": { "fixedColor": "red", "mode": "fixed" }}] }
+        ]
+      },
+      "options": { "legend": { "displayMode": "table", "placement": "bottom" }, "tooltip": { "mode": "multi" }}
+    },
+    {
+      "title": "HPA Overview",
+      "type": "timeseries",
+      "gridPos": { "h": 7, "w": 16, "x": 8, "y": 14 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "description": "HPA current replicas, desired replicas, CPU utilization %, and memory utilization % as scaling triggers.",
+      "targets": [
+        { "expr": "kube_horizontalpodautoscaler_status_current_replicas{horizontalpodautoscaler=\"flash-sale-api-hpa\"}", "legendFormat": "Current Pods", "refId": "A" },
+        { "expr": "kube_horizontalpodautoscaler_status_desired_replicas{horizontalpodautoscaler=\"flash-sale-api-hpa\"}", "legendFormat": "HPA Desired", "refId": "B" },
+          {
+            "expr": "avg(rate(container_cpu_usage_seconds_total{pod=~\"flash-sale-api-.*\"}[30s])) / ignoring(cpu) group_left avg(kube_pod_container_resource_requests{pod=~\"flash-sale-api-.*\", resource=\"cpu\"}) * 100",
+            "legendFormat": "CPU Utilization %",
+            "refId": "C"
+          },
+          {
+            "expr": "avg(container_memory_working_set_bytes{pod=~\"flash-sale-api-.*\"}) / 209715200 * 100",
+            "legendFormat": "Memory Utilization %",
+            "refId": "D"
+          }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "custom": { "lineWidth": 2, "fillOpacity": 8, "showPoints": "never" }
+        },
+        "overrides": [
+          { "matcher": { "id": "byNames", "options": ["Current Pods"] }, "properties": [{ "id": "color", "value": { "fixedColor": "blue", "mode": "fixed" }}, { "id": "custom.lineWidth", "value": 3 }] },
+          { "matcher": { "id": "byNames", "options": ["HPA Desired"] }, "properties": [{ "id": "color", "value": { "fixedColor": "orange", "mode": "fixed" }}, { "id": "custom.lineStyle", "value": { "fill": "line", "dash": [2, 2] }}] },
+          {
+            "matcher": { "id": "byNames", "options": ["CPU Utilization %"] },
+            "properties": [
+              { "id": "unit", "value": "percent" },
+              { "id": "color", "value": { "fixedColor": "green", "mode": "fixed" }},
+              { "id": "custom.axisPlacement", "value": "right" },
+              { "id": "custom.lineWidth", "value": 3 }
+            ]
+          },
+          {
+            "matcher": { "id": "byNames", "options": ["Memory Utilization %"] },
+            "properties": [
+              { "id": "unit", "value": "percent" },
+              { "id": "color", "value": { "fixedColor": "purple", "mode": "fixed" }},
+              { "id": "custom.axisPlacement", "value": "right" }
+            ]
+          }
+        ]
+      },
+      "options": { "legend": { "displayMode": "table", "placement": "bottom" }, "tooltip": { "mode": "multi" }}
+    },
+    {
+      "title": "Scaling Gap",
+      "type": "timeseries",
+      "gridPos": { "h": 7, "w": 12, "x": 0, "y": 21 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "description": "Number of pods the HPA has requested but are not yet ready (gap). Spikes indicate active scaling events. Zero = stable.",
+      "targets": [
+        {
+          "expr": "kube_horizontalpodautoscaler_status_desired_replicas{horizontalpodautoscaler=\"flash-sale-api-hpa\"} - kube_horizontalpodautoscaler_status_current_replicas{horizontalpodautoscaler=\"flash-sale-api-hpa\"}",
+          "legendFormat": "Scaling Gap (pods pending)",
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "custom": { "lineWidth": 3, "fillOpacity": 10, "showPoints": "never" },
+          "thresholds": { "mode": "absolute", "steps": [{ "color": "green", "value": null }, { "color": "yellow", "value": 1 }, { "color": "orange", "value": 3 }, { "color": "red", "value": 5 }]}
+        },
+        "overrides": [
+          { "matcher": { "id": "byNames", "options": ["Scaling Gap"] }, "properties": [{ "id": "color", "value": { "fixedColor": "orange", "mode": "fixed" }}, { "id": "custom.lineStyle", "value": { "fill": "line", "dash": [4, 4] }}] }
+        ]
+      },
+      "options": { "legend": { "displayMode": "table", "placement": "bottom" }, "tooltip": { "mode": "multi" }}
+    },
+    {
+      "title": "CPU Utilization",
+      "type": "timeseries",
+      "gridPos": { "h": 7, "w": 12, "x": 12, "y": 21 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "description": "CPU utilization as a percentage of requested CPU. The dashed line at 70% represents the HPA scaling threshold.",
+      "targets": [
+          {
+            "expr": "avg(rate(container_cpu_usage_seconds_total{pod=~\"flash-sale-api-.*\"}[30s])) / ignoring(cpu) group_left avg(kube_pod_container_resource_requests{pod=~\"flash-sale-api-.*\", resource=\"cpu\"}) * 100",
+            "legendFormat": "CPU Utilization %",
+            "refId": "A"
+          },
+        {
+          "expr": "70",
+          "legendFormat": "HPA Threshold 70%",
+          "refId": "B"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "custom": { "lineWidth": 3, "fillOpacity": 10, "showPoints": "never" },
+          "thresholds": { "mode": "absolute", "steps": [{ "color": "green", "value": null }, { "color": "yellow", "value": 70 }, { "color": "red", "value": 90 }]}
+        },
+        "overrides": [
+          { "matcher": { "id": "byNames", "options": ["CPU Utilization %"] }, "properties": [{ "id": "color", "value": { "fixedColor": "green", "mode": "fixed" }}] },
+          { "matcher": { "id": "byNames", "options": ["HPA Threshold 70%"] }, "properties": [{ "id": "color", "value": { "fixedColor": "yellow", "mode": "fixed" }}, { "id": "custom.lineWidth", "value": 1 }, { "id": "custom.lineStyle", "value": { "fill": "line", "dash": [6, 4] }}, { "id": "custom.axisPlacement", "value": "right" }, { "id": "custom.showPoints", "value": "never" }] }
+        ]
+      },
+      "options": { "legend": { "displayMode": "table", "placement": "bottom" }, "tooltip": { "mode": "multi" }}
+    },
+    {
+      "title": "Memory Utilization",
+      "type": "timeseries",
+      "gridPos": { "h": 7, "w": 12, "x": 0, "y": 28 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "description": "Memory utilization as a percentage of the 200Mi request limit.",
+      "targets": [
+          {
+            "expr": "avg(container_memory_working_set_bytes{pod=~\"flash-sale-api-.*\"}) / 209715200 * 100",
+            "legendFormat": "Memory % of 200Mi",
+            "refId": "A"
+          }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "custom": { "lineWidth": 3, "fillOpacity": 10, "showPoints": "never" },
+          "thresholds": { "mode": "absolute", "steps": [{ "color": "green", "value": null }, { "color": "yellow", "value": 70 }, { "color": "red", "value": 90 }]}
+        },
+        "overrides": [
+          { "matcher": { "id": "byNames", "options": ["Memory % of 200Mi"] }, "properties": [{ "id": "color", "value": { "fixedColor": "purple", "mode": "fixed" }}] }
+        ]
+      },
+      "options": { "legend": { "displayMode": "table", "placement": "bottom" }, "tooltip": { "mode": "multi" }}
+    }
+  ],
+  "refresh": "5s",
+  "schemaVersion": 39,
+  "tags": ["flash-sale", "hpa", "auto-scaling"],
+  "templating": { "list": [] },
+  "time": { "from": "now-15m", "to": "now" },
+  "timepicker": { "refresh_intervals": ["2s", "5s", "10s", "30s"] },
+  "title": "Flash Sale — HPA Scaling Dashboard",
+  "uid": "flash-sale-hpa-001",
+  "version": 1
+}

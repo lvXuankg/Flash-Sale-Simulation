@@ -1,0 +1,173 @@
+# Prometheus Recording Rules for HPA Scaling Lag
+# Scaling lag = time() - timestamp when HPA desired_replicas last increased
+---
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: flash-sale-scaling-lag-rules
+  namespace: monitoring
+  labels:
+    release: prometheus
+    prometheus: prometheus
+    role: alert-rules
+    app: flash-sale-api
+  annotations:
+    description: "Recording rules for HPA scaling lag analysis. Scaling lag = time since HPA increased desired replicas."
+spec:
+  groups:
+    - name: hpa_scaling_lag
+      interval: 5s
+      rules:
+        - record: hpa:scaling_gap:pending_pods
+          expr: |
+            max without (instance, job, namespace, pod, service, container) (
+              kube_horizontalpodautoscaler_status_desired_replicas{
+                horizontalpodautoscaler="flash-sale-api-hpa"
+              }
+            )
+            -
+            max without (instance, job, namespace, pod, service, container) (
+              kube_horizontalpodautoscaler_status_current_replicas{
+                horizontalpodautoscaler="flash-sale-api-hpa"
+              }
+            )
+
+        - record: hpa:desired_replicas:last_scrape_ts
+          expr: |
+            max without (instance, job, namespace, pod, service, container) (
+              timestamp(
+                kube_horizontalpodautoscaler_status_desired_replicas{
+                  horizontalpodautoscaler="flash-sale-api-hpa"
+                }
+              )
+            )
+
+        - record: hpa:desired_replicas:current
+          expr: |
+            max without (instance, job, namespace, pod, service, container) (
+              kube_horizontalpodautoscaler_status_desired_replicas{
+                horizontalpodautoscaler="flash-sale-api-hpa"
+              }
+            )
+
+        - record: hpa:current_replicas:current
+          expr: |
+            max without (instance, job, namespace, pod, service, container) (
+              kube_horizontalpodautoscaler_status_current_replicas{
+                horizontalpodautoscaler="flash-sale-api-hpa"
+              }
+            )
+
+    - name: hpa_scaling_lag_alerts
+      interval: 10s
+      rules:
+        - alert: ScalingLagHigh
+          expr: |
+            (
+              time()
+              -
+              max without (instance, job, namespace, pod, service, container) (
+                timestamp(
+                  kube_horizontalpodautoscaler_status_desired_replicas{
+                    horizontalpodautoscaler="flash-sale-api-hpa"
+                  }
+                )
+              )
+            )
+            * (
+              max without (instance, job, namespace, pod, service, container) (
+                kube_horizontalpodautoscaler_status_desired_replicas{
+                  horizontalpodautoscaler="flash-sale-api-hpa"
+                }
+              )
+              -
+              max without (instance, job, namespace, pod, service, container) (
+                kube_horizontalpodautoscaler_status_current_replicas{
+                  horizontalpodautoscaler="flash-sale-api-hpa"
+                }
+              )
+            )
+            > 30
+          for: 0s
+          labels:
+            severity: warning
+          annotations:
+            summary: "HPA scaling lag exceeds 30 seconds"
+            description: "{{ $value | printf \"%.1f\" }}s — pods are still pending after HPA scale decision. Slow pod startup or resource contention."
+
+        - alert: ScalingLagCritical
+          expr: |
+            (
+              time()
+              -
+              max without (instance, job, namespace, pod, service, container) (
+                timestamp(
+                  kube_horizontalpodautoscaler_status_desired_replicas{
+                    horizontalpodautoscaler="flash-sale-api-hpa"
+                  }
+                )
+              )
+            )
+            * (
+              max without (instance, job, namespace, pod, service, container) (
+                kube_horizontalpodautoscaler_status_desired_replicas{
+                  horizontalpodautoscaler="flash-sale-api-hpa"
+                }
+              )
+              -
+              max without (instance, job, namespace, pod, service, container) (
+                kube_horizontalpodautoscaler_status_current_replicas{
+                  horizontalpodautoscaler="flash-sale-api-hpa"
+                }
+              )
+            )
+            > 60
+          for: 0s
+          labels:
+            severity: critical
+          annotations:
+            summary: "HPA scaling lag CRITICAL (>60s)"
+            description: "{{ $value | printf \"%.1f\" }}s — sustained 5xx errors expected."
+
+        - alert: ManyPendingPods
+          expr: |
+            max without (instance, job, namespace, pod, service, container) (
+              kube_horizontalpodautoscaler_status_desired_replicas{
+                horizontalpodautoscaler="flash-sale-api-hpa"
+              }
+            )
+            -
+            max without (instance, job, namespace, pod, service, container) (
+              kube_horizontalpodautoscaler_status_current_replicas{
+                horizontalpodautoscaler="flash-sale-api-hpa"
+              }
+            )
+            > 3
+          for: 10s
+          labels:
+            severity: warning
+          annotations:
+            summary: "{{ $value | printf \"%.0f\" }} pods pending after HPA scale decision"
+            description: "{{ $value | printf \"%.0f\" }} pods not yet ready. High 5xx error rate expected."
+
+        - alert: ScaleUpStarted
+          expr: |
+            (
+              max without (instance, job, namespace, pod, service, container) (
+                kube_horizontalpodautoscaler_status_desired_replicas{
+                  horizontalpodautoscaler="flash-sale-api-hpa"
+                }
+              )
+              -
+              max without (instance, job, namespace, pod, service, container) (
+                kube_horizontalpodautoscaler_status_current_replicas{
+                  horizontalpodautoscaler="flash-sale-api-hpa"
+                }
+              )
+            ) > 0
+          for: 0s
+          labels:
+            severity: info
+          annotations:
+            summary: "HPA started scaling up flash-sale-api"
+            description: "{{ $value | printf \"%.0f\" }} pods pending. New pods being created. Scaling lag accumulating."

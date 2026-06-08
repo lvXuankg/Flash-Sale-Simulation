@@ -1,0 +1,55 @@
+# Dependencies
+node_modules
+
+# Build output
+dist
+
+# IDE & editor
+.idea
+.vscode
+*.swp
+*.swo
+.DS_Store
+
+# Git
+.git
+.gitignore
+
+# Logs
+*.log
+npm-debug.log*
+
+# Test coverage
+coverage
+
+# Docker files (tránh recursive copy)
+Dockerfile
+docker-compose.yml
+.dockerignore
+
+# Environment files
+.env
+.env.*
+!.env.example
+
+# Documentation
+README.md
+*.md
+
+# Test files
+test
+*.spec.ts
+*.e2e-spec.ts
+jest.config.*
+tsconfig.spec.json
+
+# TypeScript config - CẦN THIẾT cho nest build
+# PHẢI đặt !negation TRƯỚC pattern exclude (last-match wins)
+!tsconfig.json
+!tsconfig.build.json
+
+# NestJS specific
+.eslintrc.js
+.eslintcache
+.prettierrc
+.prettierignore
